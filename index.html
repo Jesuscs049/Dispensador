@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Dispensador de Números</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1c1c28;
+    --border: #2a2a3d;
+    --accent: #00e5ff;
+    --text: #e8e8f0;
+    --muted: #5a5a7a;
+    --green: #00ff9d;
+    --red: #ff3d71;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 20px 16px 40px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+  }
+
+  .logo { display: flex; flex-direction: column; gap: 2px; }
+  .logo-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .counter-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .counter-badge .num { color: var(--accent); font-weight: 700; }
+
+  .local-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,255,157,0.07);
+    border: 1px solid rgba(0,255,157,0.18);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .local-badge .sub { color: rgba(0,255,157,0.5); font-weight: 400; font-size: 10px; margin-left: auto; }
+
+  /* ACTION BUTTONS */
+  .actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:active { transform: scale(0.93); }
+  .btn .btn-icon { font-size: 20px; }
+
+  .btn-load { background: var(--accent); color: #000; }
+
+  .btn-restore {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    transition: all 0.15s;
+  }
+  .btn-restore:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-clear {
+    background: rgba(255,61,113,0.1);
+    border: 1px solid rgba(255,61,113,0.25);
+    color: var(--red);
+  }
+  .btn-clear:not(:disabled):hover { background: rgba(255,61,113,0.2); }
+
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* INPUT PANEL */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    animation: slideDown 0.22s ease;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px 11px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .panel-actions { display: flex; gap: 8px; }
+
+  .btn-sm {
+    border-radius: 8px;
+    padding: 6px 13px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+  }
+  .btn-sm:active { transform: scale(0.95); }
+  .btn-cancel { background: transparent; border: 1px solid var(--border) !important; color: var(--muted); }
+  .btn-confirm { background: var(--accent); color: #000; }
+
+  textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    resize: none;
+    padding: 14px 16px;
+    min-height: 120px;
+    display: block;
+  }
+  textarea::placeholder { color: var(--muted); }
+
+  /* CONFIRM CLEAR */
+  .confirm-bar {
+    background: rgba(255,61,113,0.08);
+    border: 1px solid rgba(255,61,113,0.28);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    animation: slideDown 0.2s ease;
+  }
+
+  .confirm-text { font-size: 13px; font-weight: 700; color: var(--red); flex: 1; }
+  .confirm-text span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 3px; }
+  .confirm-btns { display: flex; gap: 8px; }
+  .btn-yes { background: var(--red); color: #fff; border-radius: 8px; padding: 8px 16px; font-family: 'Syne',sans-serif; font-size: 12px; font-weight: 700; border: none; cursor: pointer; }
+  .btn-yes:active { transform: scale(0.95); }
+  .btn-no { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 14px; font-family: 'Syne',sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-no:active { transform: scale(0.95); }
+
+  /* NUMBERS */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .numbers-grid { display: flex; flex-direction: column; gap: 8px; }
+
+  .number-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.22s ease forwards;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .number-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 0 4px 4px 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .number-card:active { transform: scale(0.97); background: #22223a; border-color: var(--accent); }
+  .number-card:active::before { opacity: 1; }
+
+  .number-index { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); min-width: 20px; }
+  .number-text { font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700; flex: 1; letter-spacing: 1px; }
+  .number-icon { font-size: 16px; opacity: 0.35; }
+
+  .number-card.removing {
+    animation: removeCard 0.27s ease forwards;
+  }
+
+  @keyframes removeCard {
+    to { opacity: 0; transform: translateX(110%); max-height: 0; padding-top: 0; padding-bottom: 0; margin: 0; border-width: 0; }
+  }
+
+  /* EMPTY */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 48px 24px; gap: 10px;
+    color: var(--muted); text-align: center;
+  }
+  .empty-icon { font-size: 40px; opacity: 0.3; }
+  .empty-text { font-size: 14px; font-weight: 700; }
+  .empty-sub { font-size: 12px; opacity: 0.65; line-height: 1.6; }
+
+  /* USED */
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .used-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .used-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #161616; border: 1px dashed var(--border);
+    border-radius: 999px; padding: 5px 12px;
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    color: var(--muted); cursor: pointer; transition: all 0.15s;
+    text-decoration: line-through;
+  }
+  .used-pill:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green); color: #000;
+    padding: 12px 24px; border-radius: 999px;
+    font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700;
+    z-index: 100; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err  { background: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-title">Dispensador</div>
+      <div class="logo-sub">números · local</div>
+    </div>
+    <div class="counter-badge">
+      <span class="num" id="countNum">0</span>
+      <span style="color:var(--muted)">restantes</span>
+    </div>
+  </header>
+
+  <div class="local-badge">
+    🔒 Guardado solo en este dispositivo
+    <span class="sub">nadie más ve tu lista</span>
+  </div>
+
+  <!-- BOTONES PRINCIPALES -->
+  <div class="actions-row">
+    <button class="btn btn-load" onclick="toggleInput()">
+      <span class="btn-icon">📋</span>
+      Cargar
+    </button>
+    <button class="btn btn-restore" id="btnRestore" disabled onclick="restoreAll()">
+      <span class="btn-icon">↩</span>
+      Restaurar
+    </button>
+    <button class="btn btn-clear" id="btnClear" disabled onclick="confirmClear()">
+      <span class="btn-icon">🗑️</span>
+      Borrar todo
+    </button>
+  </div>
+
+  <!-- PANEL CARGAR -->
+  <div class="panel" id="inputPanel" style="display:none">
+    <div class="panel-header">
+      <span class="panel-label">Pegar lista</span>
+      <div class="panel-actions">
+        <button class="btn-sm btn-cancel" onclick="toggleInput()">Cancelar</button>
+        <button class="btn-sm btn-confirm" onclick="parseNumbers()">⚡ Cargar</button>
+      </div>
+    </div>
+    <textarea id="inputArea"
+      placeholder='Pega tu array de números aquí.&#10;&#10;Acepta cualquier formato:&#10;["3001234567", "3109876543"]&#10;3001234567, 3109876543&#10;O uno por línea.'></textarea>
+  </div>
+
+  <!-- CONFIRMAR BORRADO -->
+  <div class="confirm-bar" id="confirmBar" style="display:none">
+    <div class="confirm-text">
+      ¿Borrar toda la lista?
+      <span>Se eliminan activos y usados. No se puede deshacer.</span>
+    </div>
+    <div class="confirm-btns">
+      <button class="btn-no" onclick="cancelClear()">No</button>
+      <button class="btn-yes" onclick="clearAll()">Sí, borrar</button>
+    </div>
+  </div>
+
+  <!-- NÚMEROS ACTIVOS -->
+  <div>
+    <div class="section-label">Lista activa</div>
+    <div class="numbers-grid" id="numbersGrid"></div>
+  </div>
+
+  <!-- NÚMEROS USADOS -->
+  <div id="usedSection" style="display:none">
+    <div class="divider"></div>
+    <div class="section-label" style="margin-top:10px">
+      Usados &nbsp;·&nbsp;
+      <span id="usedCount" style="color:var(--muted);font-weight:400"></span>
+      <span style="font-size:10px;margin-left:4px;color:var(--muted);font-weight:400;letter-spacing:0">(toca para restaurar uno)</span>
+    </div>
+    <div class="used-pills" id="usedPills"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const KEY = 'dispensador_v1';
+  let numbers = [], used = [];
+
+  /* ── STORAGE ── */
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify({ numbers, used }));
+  }
+
+  function loadStorage() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) { const d = JSON.parse(raw); numbers = d.numbers||[]; used = d.used||[]; }
+    } catch(e) { numbers=[]; used=[]; }
+  }
+
+  /* ── PARSE ── */
+  function parseNumbers() {
+    const raw = document.getElementById('inputArea').value;
+    if (!raw.trim()) return;
+
+    const matches = raw.match(/[\+]?[\d][\d\s\-]{4,}[\d]/g) || [];
+    const cleaned = matches
+      .map(n => n.replace(/[\s\-]/g,'').trim())
+      .filter(n => n.length >= 6)
+      .filter((v,i,a) => a.indexOf(v) === i);
+
+    if (!cleaned.length) { showToast('⚠️ Sin números válidos', true); return; }
+
+    const existing = [...numbers, ...used];
+    const fresh = cleaned.filter(n => !existing.includes(n));
+    const dupes = cleaned.length - fresh.length;
+
+    numbers = [...numbers, ...fresh];
+    save(); render();
+    document.getElementById('inputArea').value = '';
+    toggleInput();
+
+    let msg = `✅ ${fresh.length} números cargados`;
+    if (dupes) msg += ` · ${dupes} duplicados omitidos`;
+    showToast(msg);
+  }
+
+  /* ── COPY ── */
+  function copyNumber(idx, el) {
+    const num = numbers[idx];
+
+    (navigator.clipboard?.writeText(num) || Promise.reject())
+      .catch(() => {
+        const t = document.createElement('textarea');
+        t.value = num; t.style.cssText='position:fixed;opacity:0';
+        document.body.appendChild(t); t.select();
+        document.execCommand('copy'); document.body.removeChild(t);
+      });
+
+    el.classList.add('removing');
+    setTimeout(() => { used.unshift(numbers.splice(idx,1)[0]); save(); render(); }, 260);
+    showToast(`📋 Copiado: ${num}`);
+  }
+
+  /* ── RESTORE ── */
+  function restoreOne(i) {
+    const num = used.splice(i,1)[0];
+    numbers.push(num);
+    save(); render();
+    showToast(`↩ Restaurado: ${num}`);
+  }
+
+  function restoreAll() {
+    if (!used.length) return;
+    const count = used.length;
+    numbers = [...numbers, ...used]; used = [];
+    save(); render();
+    showToast(`↩ ${count} números restaurados`);
+  }
+
+  /* ── CLEAR ── */
+  function confirmClear() {
+    document.getElementById('inputPanel').style.display = 'none';
+    document.getElementById('confirmBar').style.display = 'flex';
+  }
+  function cancelClear() { document.getElementById('confirmBar').style.display = 'none'; }
+  function clearAll() {
+    numbers=[]; used=[];
+    localStorage.removeItem(KEY);
+    document.getElementById('confirmBar').style.display = 'none';
+    render();
+    showToast('🗑️ Lista borrada');
+  }
+
+  /* ── TOGGLE INPUT ── */
+  function toggleInput() {
+    const p = document.getElementById('inputPanel');
+    const c = document.getElementById('confirmBar');
+    c.style.display = 'none';
+    const open = p.style.display !== 'none';
+    p.style.display = open ? 'none' : 'block';
+    if (!open) setTimeout(() => document.getElementById('inputArea').focus(), 80);
+  }
+
+  /* ── RENDER ── */
+  function render() {
+    const grid    = document.getElementById('numbersGrid');
+    const usedSec = document.getElementById('usedSection');
+    const pills   = document.getElementById('usedPills');
+    const uCount  = document.getElementById('usedCount');
+    const bRes    = document.getElementById('btnRestore');
+    const bClr    = document.getElementById('btnClear');
+
+    document.getElementById('countNum').textContent = numbers.length;
+
+    const hasAny = numbers.length + used.length > 0;
+    bClr.disabled  = !hasAny;
+    bRes.disabled  = used.length === 0;
+
+    /* active list */
+    if (numbers.length === 0) {
+      const done = used.length > 0;
+      grid.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">${done ? '🎉' : '📋'}</div>
+        <div class="empty-text">${done ? '¡Lista terminada!' : 'Sin números cargados'}</div>
+        <div class="empty-sub">${done ? 'Todos usados. Restaura o carga nuevos.' : 'Toca "Cargar" y pega tu lista.'}</div>
+      </div>`;
+    } else {
+      grid.innerHTML = numbers.map((num, i) => `
+        <div class="number-card" onclick="copyNumber(${i}, this)">
+          <span class="number-index">${String(i+1).padStart(2,'0')}</span>
+          <span class="number-text">${num}</span>
+          <span class="number-icon">📋</span>
+        </div>`).join('');
+    }
+
+    /* used list */
+    if (used.length) {
+      usedSec.style.display = 'block';
+      uCount.textContent = used.length;
+      pills.innerHTML = used.map((num,i) =>
+        `<div class="used-pill" onclick="restoreOne(${i})">✓ ${num}</div>`).join('');
+    } else {
+      usedSec.style.display = 'none';
+    }
+  }
+
+  /* ── TOAST ── */
+  function showToast(msg, err=false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (err ? ' err' : '');
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  /* ── INIT ── */
+  loadStorage();
+  render();
+</script>
+</body>
+</html>
